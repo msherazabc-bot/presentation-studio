@@ -8,7 +8,7 @@ Studio opens in your default browser. No Python, Node.js, API key or terminal
 is needed for local editing. Keep the small launcher window open while you
 work; use Stop and close when finished. No administrator access is required.
 
-Designed for Windows 11 and Windows 10 with their built-in .NET Framework 4.x.
+Designed for 64-bit Windows 11 and Windows 10 with their built-in .NET Framework 4.x.
 This release is unsigned: Windows or your organisation may warn about or block
 an unrecognised publisher. Do not disable security protections. If your policy
 blocks it, use the hosted Studio instead or ask your IT administrator to review
@@ -18,11 +18,15 @@ Your edits save in this browser at http://127.0.0.1:5173/studio/.
 To keep an independent backup: Slide properties > Presentation tools > Export
 > Editable project. Keep backups private because they include speaker notes.
 
-AI and cloud saving are not included in this local-only launcher. Use the
-configured hosted service for those features. The local editor supports
-PowerPoint import, editing, animations, presenting and exports.
+AI is built in. Click AI settings in the launcher or editor, choose a provider,
+enter your model ID and own API key, then Test connection and Apply settings.
+OpenAI, Groq, Anthropic and compatible custom endpoints are supported.
+Test requests and drafts may use provider credits. No key is bundled.
+Keys remain outside the browser. Remember settings is optional and uses Windows
+account encryption. Forget key clears saved settings. See docs/AI-SETUP.md.
+Cloud saving still requires a configured hosted service.
 
-Keep the public folder beside the EXE. Keep docs for the full user guide.
+Keep all extracted folders beside the EXE, including runtime, desktop and server. Keep docs for the full user guide.
 If port 5173 is busy, close any other Studio launcher/development server first.
 Nothing is installed and there is no auto-update. Download and extract a new
 release to update. Back up your projects first. Removing the extracted folder

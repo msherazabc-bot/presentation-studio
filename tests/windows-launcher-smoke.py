@@ -33,12 +33,12 @@ try:
         assert b"403 " in request(path), path
     assert b"403 " in request(host="attacker.example:5173")
     assert b"405 " in request(method="POST")
-    assert b"404 " in request("/api/account")
+    assert b"401 " in request("/api/account")
     assert b"404 " in request("/missing.txt")
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         assert all(b"200 OK" in x for x in pool.map(lambda _: request("/studio/app.js"), range(16)))
     # A second instance must fail without taking over the original server.
-    other = subprocess.run([str(exe), "--smoke-test"], timeout=5, creationflags=subprocess.CREATE_NO_WINDOW)
+    other = subprocess.run([str(exe), "--smoke-test"], timeout=15, creationflags=subprocess.CREATE_NO_WINDOW)
     assert other.returncode == 1
     assert b"200 OK" in request()
     print("PASS: launch, assets, HEAD, concurrent requests, host/path/method guards and occupied port")

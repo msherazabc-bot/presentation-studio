@@ -1,171 +1,123 @@
 using System;
 using System.IO;
-using System.Net;
-using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using System.Diagnostics;
 using System.Drawing;
 using System.Windows.Forms;
+using System.Web.Script.Serialization;
+using System.Collections.Generic;
+using System.Security.Cryptography;
 
-// Build with the Windows .NET Framework compiler. No Python or Node runtime required.
 internal static class StudioLauncher
 {
-    const int Port = 5173;
-    const string Address = "http://127.0.0.1:5173/studio/";
-    static readonly string Root = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "public");
-    static TcpListener listener;
-    static readonly SemaphoreSlim clients = new SemaphoreSlim(16);
-
+    static readonly JavaScriptSerializer Json = new JavaScriptSerializer();
+    static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;
+    static readonly string SettingsFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PresentationStudio", "ai-settings.bin");
+    static Dictionary<string,object> config = Defaults();
+    static Process worker; static Form main, settingsForm; static Label status, testStatus;
+    static string launchUrl; static bool remember, closing;
+    static Dictionary<string,object> Defaults() { return new Dictionary<string,object>{{"provider","openai"},{"protocol","responses"},{"baseUrl","https://api.openai.com/v1"},{"model",""},{"key",""},{"format","schema"}}; }
+    static string Value(Dictionary<string,object> d,string key) { return d.ContainsKey(key) ? Convert.ToString(d[key]) : ""; }
     [STAThread]
     static int Main(string[] args)
     {
-        bool smoke = Array.IndexOf(args, "--smoke-test") >= 0;
+        if(Array.IndexOf(args,"--crypto-self-test")>=0)
+        {
+            byte[] plain=Encoding.UTF8.GetBytes("synthetic-test-credential");
+            byte[] encrypted=ProtectedData.Protect(plain,null,DataProtectionScope.CurrentUser);
+            byte[] decoded=ProtectedData.Unprotect(encrypted,null,DataProtectionScope.CurrentUser);
+            return Encoding.UTF8.GetString(decoded)=="synthetic-test-credential" && !Encoding.UTF8.GetString(encrypted).Contains("synthetic-test-credential") ? 0 : 1;
+        }
+        bool smoke = Array.IndexOf(args,"--smoke-test") >= 0;
         Application.EnableVisualStyles();
         try
         {
-            if (!File.Exists(Path.Combine(Root, "studio", "index.html")))
-                throw new Exception("Extract the complete ZIP first. Keep the public folder beside Presentation Studio.exe.");
-            listener = new TcpListener(IPAddress.Loopback, Port);
-            listener.Server.ExclusiveAddressUse = true;
-            listener.Start(16);
-            Thread accept = new Thread(Accept); accept.IsBackground = true; accept.Start();
-            if (smoke) { Thread.Sleep(30000); return 0; }
-
-            Form window = new Form();
-            window.Text = "Presentation Studio";
-            window.ClientSize = new Size(480, 220);
-            window.StartPosition = FormStartPosition.CenterScreen;
-            window.FormBorderStyle = FormBorderStyle.FixedDialog;
-            window.MaximizeBox = false;
-            window.Font = new Font("Segoe UI", 10);
-            Label label = new Label();
-            label.SetBounds(24, 22, 432, 116);
-            label.Text = "Presentation Studio is running locally.\r\n\r\nKeep this window open while editing in your browser.\r\nExport an editable project to back up your work.\r\n\r\n" + Address;
-            Button open = new Button(); open.Text = "Open Studio"; open.SetBounds(24, 157, 180, 38);
-            open.Click += delegate { OpenBrowser(); };
-            Button close = new Button(); close.Text = "Stop and close"; close.SetBounds(228, 157, 220, 38);
-            close.Click += delegate { window.Close(); };
-            window.Controls.AddRange(new Control[] { label, open, close });
-            window.Shown += delegate { OpenBrowser(); };
-            Application.Run(window);
-            return 0;
-        }
-        catch (Exception error)
-        {
-            string message = error is SocketException
-                ? "Studio could not start on port 5173. Close another Studio launcher or local development server, then try again."
-                : error.Message;
-            if (!smoke) MessageBox.Show(message, "Presentation Studio", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            return 1;
-        }
-        finally { if (listener != null) listener.Stop(); }
-    }
-
-    static void OpenBrowser()
-    {
-        try { Process.Start(new ProcessStartInfo(Address) { UseShellExecute = true }); }
-        catch { MessageBox.Show("Open this address in your browser:\r\n" + Address, "Open Studio"); }
-    }
-
-    static void Accept()
-    {
-        try
-        {
-            while (true)
+            if (!File.Exists(Path.Combine(Root,"public","studio","index.html")) || !File.Exists(Path.Combine(Root,"runtime","node.exe")))
+                throw new Exception("Extract the whole ZIP first. Keep public, desktop, server and runtime beside the EXE.");
+            if (!smoke) LoadSettings();
+            ProcessStartInfo start = new ProcessStartInfo(Path.Combine(Root,"runtime","node.exe"), "\""+Path.Combine(Root,"desktop","local-server.mjs")+"\"");
+            start.WorkingDirectory=Root; start.UseShellExecute=false; start.CreateNoWindow=true;
+            start.RedirectStandardInput=true; start.RedirectStandardOutput=true; start.RedirectStandardError=true;
+            // Do not inherit developer runtime flags or provider keys into the distributed worker.
+            foreach (string key in new string[]{"NODE_OPTIONS","NODE_EXTRA_CA_CERTS","OPENAI_API_KEY","GROQ_API_KEY","ANTHROPIC_API_KEY"}) start.EnvironmentVariables.Remove(key);
+            worker=Process.Start(start); worker.ErrorDataReceived += delegate {}; worker.BeginErrorReadLine();
+            Send("start",config);
+            if(smoke)
             {
-                TcpClient client = listener.AcceptTcpClient();
-                if (!clients.Wait(0)) { client.Close(); continue; }
-                ThreadPool.QueueUserWorkItem(delegate { try { Serve(client); } finally { client.Close(); clients.Release(); } });
+                var first=worker.StandardOutput.ReadLineAsync();
+                if(!first.Wait(10000)||first.Result==null||!first.Result.Contains("\"ready\""))return 1;
+                Thread.Sleep(30000);return 0;
             }
+            main = new Form {Text="Presentation Studio",ClientSize=new Size(520,275),StartPosition=FormStartPosition.CenterScreen,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,Font=new Font("Segoe UI",10)};
+            status=new Label {Text="Starting Studio...",AutoSize=false};status.SetBounds(22,20,476,128);
+            Button open=Button(main,"Open Studio",22,161,144);open.Click+=delegate {OpenBrowser();};
+            Button ai=Button(main,"AI settings",182,161,144);ai.Click+=delegate {ShowSettings();};
+            Button stop=Button(main,"Stop and close",342,161,156);stop.Click+=delegate {main.Close();};
+            Label help=new Label {Text="Local edits stay in your browser. Export an editable backup.\r\nAI requests use your own provider account and may incur charges.",AutoSize=false};help.SetBounds(22,212,476,50);
+            main.Controls.Add(status);main.Controls.Add(help);
+            worker.OutputDataReceived += delegate(object sender,DataReceivedEventArgs e) {
+                if(e.Data==null||closing)return;
+                try { var data=new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(e.Data);main.BeginInvoke((Action)(()=>Handle(data))); } catch {}
+            };
+            main.Shown+=delegate {worker.BeginOutputReadLine();};
+            Application.Run(main);return 0;
         }
-        catch (SocketException) { }
-        catch (ObjectDisposedException) { }
+        catch {if(!smoke)MessageBox.Show("Studio could not start. Check that the complete ZIP is extracted and port 5173 is free.","Presentation Studio");return 1;}
+        finally {closing=true;if(worker!=null){try{worker.StandardInput.Close();if(!worker.WaitForExit(3000))worker.Kill();}catch{}worker.Dispose();}}
     }
-
-    static void Serve(TcpClient client)
+    static Button Button(Form f,string text,int x,int y,int width){Button b=new Button {Text=text};b.SetBounds(x,y,width,36);f.Controls.Add(b);return b;}
+    static void Send(string action,Dictionary<string,object> value){worker.StandardInput.WriteLine(Json.Serialize(new {action=action,settings=value}));worker.StandardInput.Flush();}
+    static void Handle(Dictionary<string,object> data)
     {
-        try
-        {
-            client.ReceiveTimeout = 3000; client.SendTimeout = 5000;
-            NetworkStream stream = client.GetStream();
-            // Bounded ASCII headers only; each connection handles one request and closes.
-            StringBuilder header = new StringBuilder();
-            while (header.Length < 16384)
-            {
-                int b = stream.ReadByte(); if (b < 0) return;
-                header.Append((char)b);
-                if (header.Length >= 4 && header.ToString(header.Length - 4, 4) == "\r\n\r\n") break;
-            }
-            if (header.Length >= 16384) { Reply(stream, 431, "Headers too large", false); return; }
-            string[] lines = header.ToString().Split(new string[] { "\r\n" }, StringSplitOptions.None);
-            string[] first = lines[0].Split(' ');
-            if (first.Length != 3 || !first[2].StartsWith("HTTP/1.")) { Reply(stream, 400, "Bad request", false); return; }
-            bool head = first[0] == "HEAD";
-            if (first[0] != "GET" && !head) { Reply(stream, 405, "Method not allowed", false); return; }
-            string host = null;
-            foreach (string line in lines)
-            {
-                if (!line.StartsWith("Host:", StringComparison.OrdinalIgnoreCase)) continue;
-                if (host != null) { Reply(stream, 400, "Bad request", head); return; }
-                host = line.Substring(5).Trim();
-            }
-            // Reject DNS-rebinding hosts; the service exposes static public files only.
-            if (host != "127.0.0.1:" + Port) { Reply(stream, 403, "Forbidden host", head); return; }
-            string target = first[1].Split('?')[0];
-            if (!target.StartsWith("/") || target.StartsWith("//")) { Reply(stream, 400, "Bad request", head); return; }
-            target = Uri.UnescapeDataString(target);
-            if (target.Contains("\\") || target.Contains(":") || target.Contains("\0")) { Reply(stream, 403, "Forbidden path", head); return; }
-            foreach (string part in target.Split('/'))
-                if (part == ".." || part.StartsWith(".")) { Reply(stream, 403, "Forbidden path", head); return; }
-            if (target == "/") target = "/studio/index.html";
-            if (target.EndsWith("/")) target += "index.html";
-            string file = Path.GetFullPath(Path.Combine(Root, target.TrimStart('/').Replace('/', Path.DirectorySeparatorChar)));
-            if (!file.StartsWith(Root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) { Reply(stream, 403, "Forbidden path", head); return; }
-            // Do not follow junctions/symlinks out of the packaged public directory.
-            for (string current = file; current != null && current.Length >= Root.Length; current = Path.GetDirectoryName(current))
-                if ((File.Exists(current) || Directory.Exists(current)) && (File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
-                { Reply(stream, 403, "Forbidden path", head); return; }
-            if (!File.Exists(file)) { Reply(stream, 404, "Not found", head); return; }
-            byte[] data = File.ReadAllBytes(file);
-            Write(stream, 200, "OK", Mime(Path.GetExtension(file)), data, head);
-        }
-        catch (IOException) { }
-        catch (SocketException) { }
-        catch (ArgumentException) { }
-        catch (UnauthorizedAccessException) { }
-        catch (FormatException) { }
+        string kind=Value(data,"event");
+        if(kind=="ready"){launchUrl=Value(data,"launchUrl");status.Text="Studio is running on this computer.\r\n\r\nKeep this window open while editing.\r\nChoose AI settings to connect your own provider key.\r\nCloud storage is not connected.";OpenBrowser();}
+        else if(kind=="settings")ShowSettings();
+        else if(kind=="configured")status.Text="AI settings updated.\r\n\r\nReturn to Studio to draft or refine slides.\r\nYour provider's charges and limits apply.\r\nKeep this window open while editing.";
+        else if(kind=="test"&&testStatus!=null&&!testStatus.IsDisposed){testStatus.Text=Value(data,"message");if(settingsForm!=null)foreach(Control c in settingsForm.Controls)if(c.Tag as string=="test")c.Enabled=true;}
+        else if(kind=="error")MessageBox.Show(Value(data,"message"),"Presentation Studio");
     }
-
-    static void Reply(Stream stream, int status, string message, bool head)
-    { Write(stream, status, message, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes(message), head); }
-
-    static void Write(Stream stream, int status, string message, string mime, byte[] data, bool head)
+    static void OpenBrowser(){if(launchUrl==null)return;try{Process.Start(new ProcessStartInfo(launchUrl){UseShellExecute=true});}catch{MessageBox.Show("Could not open your default browser. Set a default browser in Windows and try again.","Presentation Studio");}}
+    static void LoadSettings()
     {
-        byte[] headers = Encoding.ASCII.GetBytes("HTTP/1.1 " + status + " " + message + "\r\nContent-Type: " + mime +
-            "\r\nContent-Length: " + data.Length + "\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n\r\n");
-        stream.Write(headers, 0, headers.Length);
-        if (!head) stream.Write(data, 0, data.Length);
+        if(!File.Exists(SettingsFile))return;
+        try{byte[] plain=ProtectedData.Unprotect(File.ReadAllBytes(SettingsFile),null,DataProtectionScope.CurrentUser);try{config=Json.Deserialize<Dictionary<string,object>>(Encoding.UTF8.GetString(plain));remember=true;}finally{Array.Clear(plain,0,plain.Length);}}
+        catch{config=Defaults();MessageBox.Show("Saved AI settings could not be opened for this Windows account. Enter your own settings again.","Presentation Studio");}
     }
-
-    static string Mime(string extension)
+    static void StoreSettings(Dictionary<string,object> value,bool save)
     {
-        switch (extension.ToLowerInvariant())
-        {
-            case ".html": return "text/html; charset=utf-8";
-            case ".js": case ".mjs": return "text/javascript; charset=utf-8";
-            case ".css": return "text/css; charset=utf-8";
-            case ".json": return "application/json";
-            case ".svg": return "image/svg+xml";
-            case ".png": return "image/png";
-            case ".jpg": case ".jpeg": return "image/jpeg";
-            case ".gif": return "image/gif";
-            case ".webp": return "image/webp";
-            case ".woff2": return "font/woff2";
-            case ".woff": return "font/woff";
-            case ".ttf": return "font/ttf";
-            case ".otf": return "font/otf";
-            default: return "application/octet-stream";
-        }
+        if(save){Directory.CreateDirectory(Path.GetDirectoryName(SettingsFile));byte[] plain=Encoding.UTF8.GetBytes(Json.Serialize(value));try{File.WriteAllBytes(SettingsFile,ProtectedData.Protect(plain,null,DataProtectionScope.CurrentUser));}finally{Array.Clear(plain,0,plain.Length);}}
+        else if(File.Exists(SettingsFile))File.Delete(SettingsFile);
     }
+    static void ShowSettings()
+    {
+        if(settingsForm!=null&&!settingsForm.IsDisposed){settingsForm.Activate();return;}
+        Form f=new Form {Text="AI settings - your provider account",ClientSize=new Size(650,610),StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,Font=new Font("Segoe UI",10)};settingsForm=f;
+        AddLabel(f,"Provider",20,18);ComboBox provider=new ComboBox {DropDownStyle=ComboBoxStyle.DropDownList};provider.Items.AddRange(new object[]{"openai","groq","anthropic","custom"});provider.SetBounds(185,15,440,28);provider.SelectedItem=Value(config,"provider");f.Controls.Add(provider);
+        AddLabel(f,"API format",20,60);ComboBox protocol=new ComboBox {DropDownStyle=ComboBoxStyle.DropDownList};protocol.Items.AddRange(new object[]{"responses","chat","anthropic"});protocol.SetBounds(185,57,440,28);protocol.SelectedItem=Value(config,"protocol");f.Controls.Add(protocol);
+        TextBox endpoint=Field(f,"HTTPS base URL",102,Value(config,"baseUrl"));
+        TextBox model=Field(f,"Model ID",144,Value(config,"model"));
+        TextBox key=Field(f,"API key",186,Value(config,"key"));key.UseSystemPasswordChar=true;
+        AddLabel(f,"Chat JSON output",20,228);ComboBox format=new ComboBox {DropDownStyle=ComboBoxStyle.DropDownList};format.Items.AddRange(new object[]{"schema","json","prompt"});format.SetBounds(185,225,440,28);format.SelectedItem=Value(config,"format");f.Controls.Add(format);
+        CheckBox save=new CheckBox {Text="Remember settings and key, encrypted for this Windows account",Checked=remember};save.SetBounds(20,270,610,30);f.Controls.Add(save);
+        Label info=new Label {Text="Use a model ID from your provider. Custom supports compatible APIs, not arbitrary keys.\r\nYour key and presentation text go only to the chosen endpoint.\r\nTest connection sends a short sample and may incur provider charges.\r\nKeys are never included in slide exports or browser storage.",AutoSize=false};info.SetBounds(20,311,610,100);f.Controls.Add(info);
+        testStatus=new Label {Text="",AutoSize=false};testStatus.SetBounds(20,414,610,65);f.Controls.Add(testStatus);
+        Action update=()=>{string p=Convert.ToString(provider.SelectedItem);bool custom=p=="custom";protocol.Enabled=endpoint.Enabled=custom;
+            if(!custom){endpoint.Text=p=="groq"?"https://api.groq.com/openai/v1":p=="anthropic"?"https://api.anthropic.com/v1":"https://api.openai.com/v1";protocol.SelectedItem=p=="groq"?"chat":p=="anthropic"?"anthropic":"responses";}
+            format.Enabled=Convert.ToString(protocol.SelectedItem)=="chat";};
+        provider.SelectedIndexChanged+=delegate {key.Clear();model.Clear();update();};protocol.SelectedIndexChanged+=delegate {format.Enabled=Convert.ToString(protocol.SelectedItem)=="chat";};update();
+        Func<Dictionary<string,object>> draft=()=>{
+            Uri uri;if(!Uri.TryCreate(endpoint.Text.Trim(),UriKind.Absolute,out uri)||uri.Scheme!="https"||!String.IsNullOrEmpty(uri.UserInfo)||!String.IsNullOrEmpty(uri.Query)||!String.IsNullOrEmpty(uri.Fragment)||uri.Port!=443)throw new Exception("Enter an HTTPS base URL without credentials or query parameters.");
+            if(model.Text.Length>160||key.Text.Length>4096||model.Text.Contains("\n")||key.Text.Contains("\n"))throw new Exception("Check model and key lengths.");
+            if(String.IsNullOrWhiteSpace(model.Text)||String.IsNullOrWhiteSpace(key.Text))throw new Exception("Enter your provider's model ID and API key.");
+            return new Dictionary<string,object>{{"provider",Convert.ToString(provider.SelectedItem)},{"protocol",Convert.ToString(protocol.SelectedItem)},{"baseUrl",endpoint.Text.Trim().TrimEnd('/')},{"model",model.Text.Trim()},{"key",key.Text.Trim()},{"format",Convert.ToString(format.SelectedItem)}};
+        };
+        Button test=Button(f,"Test connection",20,493,185);test.Tag="test";test.Click+=delegate {try{Send("test",draft());test.Enabled=false;testStatus.Text="Testing a small sample with the selected provider...";}catch(Exception e){testStatus.Text=e.Message;}};
+        Button apply=Button(f,"Apply settings",220,493,185);apply.Click+=delegate {try{var d=draft();StoreSettings(d,save.Checked);config=d;remember=save.Checked;Send("configure",config);key.Clear();f.Close();}catch{testStatus.Text="Could not apply settings. Check the fields and local storage permissions.";}};
+        Button forget=Button(f,"Forget key",420,493,205);forget.Click+=delegate {try{StoreSettings(Defaults(),false);config=Defaults();remember=false;Send("configure",config);key.Clear();f.Close();}catch{testStatus.Text="Could not remove saved settings. Check local storage permissions.";}};
+        Label footer=new Label {Text="Leave Remember unchecked for session-only use. Closing the launcher stops AI.\r\nNo Studio subscription or cloud account is required for your own-key local AI.",AutoSize=false};footer.SetBounds(20,545,610,50);f.Controls.Add(footer);
+        f.FormClosed+=delegate {key.Clear();settingsForm=null;testStatus=null;};f.Show(main);
+    }
+    static void AddLabel(Form f,string text,int x,int y){Label l=new Label {Text=text};l.SetBounds(x,y,160,26);f.Controls.Add(l);}
+    static TextBox Field(Form f,string label,int y,string value){AddLabel(f,label,20,y);TextBox t=new TextBox {Text=value};t.SetBounds(185,y-3,440,28);f.Controls.Add(t);return t;}
 }
