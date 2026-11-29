@@ -23,11 +23,11 @@ AI output needs your review for accuracy. The creation form explains what is sen
 | Slide canvas | Edit and arrange text, images and other objects. |
 | Undo and Redo | Reverse or restore recent editing changes. |
 | Slide properties | Content, Layout and Notes tabs for the current slide. |
-| Presentation tools | Export, import, Design, Outline, slide count, help and checks. |
+| Ribbon above the slide | Icon shortcuts for export, import, saving, Design, Outline, AI, presenting, slide count, help and checks. |
 | Objects and positioning | Select, add and arrange objects; expand it when needed. |
 | Present | Play the presentation and interactive effects. |
 
-On a narrow window, slide properties appear below the canvas. Scroll down to reach them. **Export is inside Presentation tools**, not in the top toolbar.
+On a narrow window, slide properties appear below the canvas. Scroll down to reach them. The compact icon ribbon stays above the slide. Hover over an icon for its name; Export is the download-arrow icon.
 
 ## Import PowerPoint
 
@@ -97,7 +97,7 @@ On a configured hosted backend, open **Cloud projects > Save to cloud** for a ma
 
 ## Export and share
 
-Expand **Slide properties > Presentation tools > Export**. On narrow screens, scroll below the canvas first.
+Choose **Export presentation** (the download-arrow icon) in the ribbon above the slide.
 
 | Format | Best use | Included and limitations |
 | --- | --- | --- |
@@ -123,3 +123,7 @@ Choose **Present** to test navigation, click reveals, flip cards, GIFs and trans
 ## Report a problem
 
 Describe the action, expected result, actual result, browser and whether you used the local or hosted version. Include a minimal synthetic example when possible. Remove private slide content, speaker notes, email addresses and API keys from screenshots and attachments. See [SECURITY.md](../SECURITY.md) for security-related reporting guidance.
+
+### Compact editing ribbon
+
+Select a text box to show size, text colour, highlight, bold, italic, underline, alignment, list and line-spacing controls above the slide. Select words first to format just those words. Select an image for sizing, layering, copying and reuse controls. Buttons have descriptive tooltips and keyboard-accessible labels. The ribbon wraps on narrow windows so controls remain reachable. Undo and redo are in the same ribbon.

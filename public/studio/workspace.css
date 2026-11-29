@@ -85,3 +85,31 @@ button:focus-visible, summary:focus-visible { outline:3px solid #bf6200; outline
 @media(max-width:760px) { .inspector { overflow:visible; } }
 
 .canvas-history { display:flex; justify-content:flex-end; padding:10px 14px; border-bottom:1px solid #e1e5f0; background:white; } .canvas-history .undo-buttons { display:flex; gap:8px; }
+
+/* Compact ribbon: tools stay above the artwork, never over it. */
+.canvas-ribbon{position:sticky;top:0;z-index:40;flex-shrink:0;min-width:0;background:#fff;border-bottom:1px solid #e1e5f0;border-radius:16px 16px 0 0}
+.presentation-ribbon,.ribbon-format-row,.ribbon-object-row{display:flex;align-items:center;gap:4px;min-width:0;max-width:100%;flex-wrap:wrap;padding:6px 8px}
+.presentation-ribbon>* ,.ribbon-format-row>* ,.ribbon-object-row>*{flex-shrink:0}
+.canvas-ribbon .ribbon-button,.canvas-ribbon .icon-btn{display:inline-flex;align-items:center;justify-content:center;width:32px;min-width:32px;height:32px;min-height:32px;padding:5px;border:1px solid transparent;border-radius:6px;background:transparent;color:#17213b;white-space:nowrap}
+.canvas-ribbon .ribbon-button:hover,.canvas-ribbon .icon-btn:hover{background:#eeebff;border-color:#d8d1fa}
+.canvas-ribbon button:focus-visible,.canvas-ribbon input:focus-visible{outline:2px solid #5543cb;outline-offset:-2px}
+.canvas-ribbon .icon{width:18px;height:18px;flex-shrink:0}
+.canvas-ribbon .ribbon-button[aria-pressed=true]{background:#5543cb;color:white;border-color:#5543cb}
+.canvas-ribbon .undo-buttons{margin-left:auto;gap:2px;padding-left:6px;border-left:1px solid #e1e5f0}
+.ribbon-count{height:30px;padding:4px 8px;border:1px solid #dce0ed;border-radius:6px;background:#fff;font-size:12px;white-space:nowrap}
+.canvas-ribbon .media-tools{display:block;max-width:100%;padding:0;background:#fafaff;border-top:1px solid #eceaf4}
+.canvas-ribbon .media-tools[hidden]{display:none}
+.canvas-ribbon .text-format-controls{display:block;width:100%}
+.canvas-ribbon #text-format-scope{display:block;padding:4px 10px 0;font-size:11px;color:#46506a;line-height:1.4}
+.canvas-ribbon .text-format-controls input{min-height:30px;height:30px;font-size:12px;padding:3px 4px;border:1px solid #cbd2e5}
+.canvas-ribbon .text-format-controls input[type=number]{width:58px}
+.canvas-ribbon .text-format-controls input[type=color]{width:30px;padding:2px}
+.canvas-ribbon .text-format-controls input[data-text-format=hex]{width:68px}
+.canvas-ribbon .text-button-group{gap:2px;padding-inline:5px;border-inline-start:1px solid #e1e5f0}
+.canvas-ribbon .text-format-controls label{gap:3px}
+.canvas-ribbon .ribbon-object-row{border-top:1px solid #eceaf4;padding-block:3px}
+.ribbon-object-row>strong{font-size:11px;font-weight:600;margin-right:5px}
+.ribbon-object-row>span,.canvas-ribbon .list-edit-hint{display:none}
+.ribbon-object-row .multi-arrange{display:flex;align-items:center;gap:3px;flex-wrap:nowrap}
+.ribbon-object-row .multi-arrange>span{font-size:11px;white-space:nowrap}
+@media(pointer:coarse){.canvas-ribbon .ribbon-button,.canvas-ribbon .icon-btn{width:40px;min-width:40px;height:40px}}
