@@ -1,0 +1,32 @@
+PRESENTATION STUDIO FOR WINDOWS
+
+1. Right-click the downloaded ZIP and choose Extract All.
+2. Open the extracted windows-portable folder.
+3. Double-click Presentation Studio.exe.
+
+Studio opens in your default browser. No Python, Node.js, API key or terminal
+is needed for local editing. Keep the small launcher window open while you
+work; use Stop and close when finished. No administrator access is required.
+
+Designed for Windows 11 and Windows 10 with their built-in .NET Framework 4.x.
+This release is unsigned: Windows or your organisation may warn about or block
+an unrecognised publisher. Do not disable security protections. If your policy
+blocks it, use the hosted Studio instead or ask your IT administrator to review
+the public source and release checksum.
+
+Your edits save in this browser at http://127.0.0.1:5173/studio/.
+To keep an independent backup: Slide properties > Presentation tools > Export
+> Editable project. Keep backups private because they include speaker notes.
+
+AI and cloud saving are not included in this local-only launcher. Use the
+configured hosted service for those features. The local editor supports
+PowerPoint import, editing, animations, presenting and exports.
+
+Keep the public folder beside the EXE. Keep docs for the full user guide.
+If port 5173 is busy, close any other Studio launcher/development server first.
+Nothing is installed and there is no auto-update. Download and extract a new
+release to update. Back up your projects first. Removing the extracted folder
+does not remove browser-saved projects.
+
+Source and updates: https://github.com/msherazabc-bot/presentation-studio
+Instructions: docs/USER-GUIDE.md and docs/INSTALL.md

@@ -2,7 +2,21 @@
 
 Choose the local editor to start quickly. It supports editing, PowerPoint import, animations and exports without an account or API key. AI and cloud saving need the separate backend setup below.
 
-## Quick start on Windows
+## Windows portable app without Python
+
+1. Open [GitHub Releases](https://github.com/msherazabc-bot/presentation-studio/releases/latest).
+2. Download **Presentation-Studio-Windows.zip** from the release assets, not the source-code ZIP.
+3. Right-click the ZIP and choose **Extract All**.
+4. Open the extracted `windows-portable` folder and double-click **Presentation Studio.exe**.
+5. Your default browser opens Studio. Keep the small launcher window open while editing. Use **Stop and close** when finished.
+
+No Python, Node.js, administrator access or terminal is needed by the user. The launcher uses the .NET Framework included with Windows 10/11; see [Microsoft's Windows installation information](https://learn.microsoft.com/en-us/dotnet/framework/install/). Keep `public` next to the EXE. This download is unsigned, so Windows or organisation policy may warn about or block it. Do not disable security protections; ask your IT administrator to review it if needed.
+
+This is the local editor: import, edit, present and export without an account. For AI drafting/revisions, follow [Enable AI](AI-SETUP.md) using the full development backend, or use a configured hosted Studio. The portable launcher does not read API keys or provide cloud APIs.
+
+Updates are manual: back up projects with Editable project, close the launcher, download the new ZIP and extract it into a fresh folder. There is no installer or background service. Browser saves remain tied to `http://127.0.0.1:5173` and your browser profile. Close another local Studio server if the launcher reports port 5173 is occupied.
+
+## Alternative Windows source setup with Python
 
 1. On the repository page, choose **Code > Download ZIP**. Extract the ZIP completely; do not run from inside the compressed folder.
 2. Install Python 3 from [python.org](https://www.python.org/downloads/) if it is not already installed. Enable the installer option to add Python to PATH.
@@ -57,6 +71,8 @@ pnpm build
 
 ## Optional AI configuration
 
+For step-by-step provider setup and examples, see [Enable AI](AI-SETUP.md).
+
 Copy `.env.example` to an ignored `.dev.vars` file in the repository root. On Windows PowerShell use `Copy-Item .env.example .dev.vars`; on macOS/Linux use `cp .env.example .dev.vars`.
 
 Choose the provider in `AI_PROVIDER`. Set either `OPENAI_API_KEY` and `OPENAI_MODEL`, or `GROQ_API_KEY` and `GROQ_MODEL`. Verify that your provider account supports the chosen model. Provider availability, quotas and prices are separate from Studio. Leave unused credentials blank.
@@ -88,3 +104,9 @@ Export an **Editable project** before updating or clearing browser data. For a G
 | Export is not visible | Expand **Presentation tools** under **Slide properties**. On narrow screens, scroll below the slide. |
 
 Continue with the [user guide](USER-GUIDE.md).
+
+## Build the Windows download from source
+
+For maintainers: on Windows with Node.js, the repository dependencies and the built-in .NET Framework compiler available, run `powershell -File scripts/build-windows.ps1` from the repository root. The script creates `outputs/Presentation-Studio-Windows.zip` and a SHA-256 checksum. It refuses to overwrite an existing staging directory; move earlier output aside before a fresh build. Only the public editor, guides, notices and launcher are packaged. No AI keys, cloud account data or presentations are bundled.
+
+Run `python tests/windows-launcher-smoke.py` to check the built launcher. Python is a maintainer test dependency only; end users do not need it. The smoke test covers static assets, request restrictions, concurrent loading and port conflicts. The EXE is currently unsigned; code-signing is a separate distribution step.
