@@ -2,6 +2,12 @@
 
 A browser presentation editor with PowerPoint import, rich text, images, branding, animations and portable exports.
 
+## Start here
+
+- [Easy installation guide](docs/INSTALL.md) — Windows, macOS/Linux, developer setup and troubleshooting.
+- [Complete user guide](docs/USER-GUIDE.md) — importing, editing, branding, animation, saving and exporting.
+- Windows quick launch: extract the repository ZIP, install Python 3, and double-click `START-STUDIO.cmd`.
+
 ## Try the editor locally
 
 The editor can run without an API key or an account. From this repository, with Python 3 installed:
@@ -51,7 +57,7 @@ PowerPoint import is a best-effort editable conversion, not a guarantee of pixel
 
 ## Verification
 
-The November 2026 editor update passes 220 automated tests. Tests cover model validation, import, rich text, animations, transitions, storage and backend access controls. The refreshed editor and notes assembly were also checked in a browser. Live provider calls and customer billing are not part of these checks.
+The 29 November 2026 release passes 221 automated tests. Tests cover model validation, import, rich text, animations, transitions, storage and backend access controls. Hosted PowerPoint import, editing, undo/redo, browser persistence, cloud save/reopen, all four export downloads and editable-backup restoration were checked with a synthetic two-slide deck. Both PDF pages were visually inspected. The owner subsequently confirmed the exports worked during manual testing. Live provider calls and customer billing are not part of these checks.
 
 ## Source and notices
 
