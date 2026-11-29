@@ -127,3 +127,7 @@ Describe the action, expected result, actual result, browser and whether you use
 ### Compact editing ribbon
 
 Select a text box to show size, text colour, highlight, bold, italic, underline, alignment, list and line-spacing controls above the slide. Select words first to format just those words. Select an image for sizing, layering, copying and reuse controls. Buttons have descriptive tooltips and keyboard-accessible labels. The ribbon wraps on narrow windows so controls remain reachable. Undo and redo are in the same ribbon.
+
+### Reorder slides
+
+Drag a slide thumbnail up or down in the left slide list. A purple line marks its new position. Drop to move it; the moved slide remains selected. Drag near the top or bottom of a long list to scroll. You can also focus a thumbnail and press Alt+Up or Alt+Down. Undo restores the previous order.

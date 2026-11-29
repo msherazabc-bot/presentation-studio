@@ -113,3 +113,12 @@ button:focus-visible, summary:focus-visible { outline:3px solid #bf6200; outline
 .ribbon-object-row .multi-arrange{display:flex;align-items:center;gap:3px;flex-wrap:nowrap}
 .ribbon-object-row .multi-arrange>span{font-size:11px;white-space:nowrap}
 @media(pointer:coarse){.canvas-ribbon .ribbon-button,.canvas-ribbon .icon-btn{width:40px;min-width:40px;height:40px}}
+
+/* Reorder slides in the thumbnail rail. */
+#slide-rail .thumb{position:relative;cursor:grab;user-select:none}
+#slide-rail .thumb:active{cursor:grabbing}
+#slide-rail .thumb .slide-frame{pointer-events:none}
+#slide-rail .slide-dragging{opacity:.45}
+#slide-rail .slide-drop-before::before,#slide-rail .slide-drop-after::after{content:"";position:absolute;left:0;right:0;height:4px;border-radius:3px;background:#5543cb;box-shadow:0 0 0 2px white;z-index:5;pointer-events:none}
+#slide-rail .slide-drop-before::before{top:-5px}
+#slide-rail .slide-drop-after::after{bottom:-5px}
