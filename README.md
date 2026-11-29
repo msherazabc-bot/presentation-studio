@@ -1,10 +1,12 @@
-# Presentation Studio
+# Presentation Studio AI
+
+Create, edit and present—with AI when you need it.
 
 A browser presentation editor with PowerPoint import, rich text, images, branding, animations and portable exports.
 
 ## Start here
 
-**Windows without Python:** [Download the portable app](https://github.com/msherazabc-bot/presentation-studio/releases/latest). Extract the ZIP and open **Presentation Studio.exe**. No terminal is needed. Connect your own API key in **AI settings** for local AI drafting and revisions. Cloud sync still requires a hosted service.
+**Windows without Python:** [Download the portable app](https://github.com/msherazabc-bot/presentation-studio/releases/latest). Extract the ZIP and open **Presentation Studio AI.exe**. No terminal is needed. Connect your own API key in **AI settings** for local AI drafting and revisions. Cloud sync still requires a hosted service.
 
 - [Easy installation guide](docs/INSTALL.md) — Windows, macOS/Linux, developer setup and troubleshooting.
 - [Enable AI and let it draft or revise slides](docs/AI-SETUP.md) — Windows settings, supported providers, backend setup and example prompts.

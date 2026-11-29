@@ -49,12 +49,12 @@ internal static class StudioLauncher
                 if(!first.Wait(10000)||first.Result==null||!first.Result.Contains("\"ready\""))return 1;
                 Thread.Sleep(30000);return 0;
             }
-            main = new Form {Text="Presentation Studio",ClientSize=new Size(520,275),StartPosition=FormStartPosition.CenterScreen,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,Font=new Font("Segoe UI",10)};
+            main = new Form {Text="Presentation Studio AI",ClientSize=new Size(520,275),StartPosition=FormStartPosition.CenterScreen,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,Font=new Font("Segoe UI",10)};
             status=new Label {Text="Starting Studio...",AutoSize=false};status.SetBounds(22,20,476,128);
             Button open=Button(main,"Open Studio",22,161,144);open.Click+=delegate {OpenBrowser();};
             Button ai=Button(main,"AI settings",182,161,144);ai.Click+=delegate {ShowSettings();};
             Button stop=Button(main,"Stop and close",342,161,156);stop.Click+=delegate {main.Close();};
-            Label help=new Label {Text="Local edits stay in your browser. Export an editable backup.\r\nAI requests use your own provider account and may incur charges.",AutoSize=false};help.SetBounds(22,212,476,50);
+            Label help=new Label {Text="Create, edit and present—with AI when you need it.",AutoSize=false};help.SetBounds(22,212,476,50);
             main.Controls.Add(status);main.Controls.Add(help);
             worker.OutputDataReceived += delegate(object sender,DataReceivedEventArgs e) {
                 if(e.Data==null||closing)return;
@@ -63,7 +63,7 @@ internal static class StudioLauncher
             main.Shown+=delegate {worker.BeginOutputReadLine();};
             Application.Run(main);return 0;
         }
-        catch {if(!smoke)MessageBox.Show("Studio could not start. Check that the complete ZIP is extracted and port 5173 is free.","Presentation Studio");return 1;}
+        catch {if(!smoke)MessageBox.Show("Studio could not start. Check that the complete ZIP is extracted and port 5173 is free.","Presentation Studio AI");return 1;}
         finally {closing=true;if(worker!=null){try{worker.StandardInput.Close();if(!worker.WaitForExit(3000))worker.Kill();}catch{}worker.Dispose();}}
     }
     static Button Button(Form f,string text,int x,int y,int width){Button b=new Button {Text=text};b.SetBounds(x,y,width,36);f.Controls.Add(b);return b;}
@@ -75,14 +75,14 @@ internal static class StudioLauncher
         else if(kind=="settings")ShowSettings();
         else if(kind=="configured")status.Text="AI settings updated.\r\n\r\nReturn to Studio to draft or refine slides.\r\nYour provider's charges and limits apply.\r\nKeep this window open while editing.";
         else if(kind=="test"&&testStatus!=null&&!testStatus.IsDisposed){testStatus.Text=Value(data,"message");if(settingsForm!=null)foreach(Control c in settingsForm.Controls)if(c.Tag as string=="test")c.Enabled=true;}
-        else if(kind=="error")MessageBox.Show(Value(data,"message"),"Presentation Studio");
+        else if(kind=="error")MessageBox.Show(Value(data,"message"),"Presentation Studio AI");
     }
-    static void OpenBrowser(){if(launchUrl==null)return;try{Process.Start(new ProcessStartInfo(launchUrl){UseShellExecute=true});}catch{MessageBox.Show("Could not open your default browser. Set a default browser in Windows and try again.","Presentation Studio");}}
+    static void OpenBrowser(){if(launchUrl==null)return;try{Process.Start(new ProcessStartInfo(launchUrl){UseShellExecute=true});}catch{MessageBox.Show("Could not open your default browser. Set a default browser in Windows and try again.","Presentation Studio AI");}}
     static void LoadSettings()
     {
         if(!File.Exists(SettingsFile))return;
         try{byte[] plain=ProtectedData.Unprotect(File.ReadAllBytes(SettingsFile),null,DataProtectionScope.CurrentUser);try{config=Json.Deserialize<Dictionary<string,object>>(Encoding.UTF8.GetString(plain));remember=true;}finally{Array.Clear(plain,0,plain.Length);}}
-        catch{config=Defaults();MessageBox.Show("Saved AI settings could not be opened for this Windows account. Enter your own settings again.","Presentation Studio");}
+        catch{config=Defaults();MessageBox.Show("Saved AI settings could not be opened for this Windows account. Enter your own settings again.","Presentation Studio AI");}
     }
     static void StoreSettings(Dictionary<string,object> value,bool save)
     {

@@ -1,8 +1,10 @@
-PRESENTATION STUDIO FOR WINDOWS
+PRESENTATION STUDIO AI FOR WINDOWS
+
+Create, edit and present—with AI when you need it.
 
 1. Right-click the downloaded ZIP and choose Extract All.
 2. Open the extracted windows-portable folder.
-3. Double-click Presentation Studio.exe.
+3. Double-click Presentation Studio AI.exe.
 
 Studio opens in your default browser. No Python, Node.js, API key or terminal
 is needed for local editing. Keep the small launcher window open while you

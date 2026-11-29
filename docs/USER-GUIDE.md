@@ -1,6 +1,6 @@
-# Using Presentation Studio
+# Using Presentation Studio AI
 
-Start at the welcome workspace. Editing and exports work locally without AI. For installation, see [Install Presentation Studio](INSTALL.md).
+Start at the welcome workspace. Editing and exports work locally without AI. For installation, see [Install Presentation Studio AI](INSTALL.md).
 
 For AI setup and examples, see [Enable AI to draft and revise slides](AI-SETUP.md).
 

@@ -1,4 +1,4 @@
-# Install Presentation Studio
+# Install Presentation Studio AI
 
 Choose the local editor to start quickly. It supports editing, PowerPoint import, animations and exports without an account or API key. AI and cloud saving need the separate backend setup below.
 
@@ -7,7 +7,7 @@ Choose the local editor to start quickly. It supports editing, PowerPoint import
 1. Open [GitHub Releases](https://github.com/msherazabc-bot/presentation-studio/releases/latest).
 2. Download **Presentation-Studio-Windows.zip** from the release assets, not the source-code ZIP.
 3. Right-click the ZIP and choose **Extract All**.
-4. Open the extracted `windows-portable` folder and double-click **Presentation Studio.exe**.
+4. Open the extracted `windows-portable` folder and double-click **Presentation Studio AI.exe**.
 5. Your default browser opens Studio. Keep the small launcher window open while editing. Use **Stop and close** when finished.
 
 No Python, Node.js, administrator access or terminal is needed by the user. The launcher uses the .NET Framework included with 64-bit Windows 10/11; see [Microsoft's Windows installation information](https://learn.microsoft.com/en-us/dotnet/framework/install/). Keep all extracted folders next to the EXE, including `public`, `desktop`, `server` and `runtime`. This download is unsigned, so Windows or organisation policy may warn about or block it. Do not disable security protections; ask your IT administrator to review it if needed.
@@ -21,7 +21,7 @@ Updates are manual: back up projects with Editable project, close the launcher, 
 1. On the repository page, choose **Code > Download ZIP**. Extract the ZIP completely; do not run from inside the compressed folder.
 2. Install Python 3 from [python.org](https://www.python.org/downloads/) if it is not already installed. Enable the installer option to add Python to PATH.
 3. Open the extracted folder and double-click **START-STUDIO.cmd**. Keep its terminal window open.
-4. Open [Presentation Studio locally](http://127.0.0.1:5173/studio/) in a modern browser.
+4. Open [Presentation Studio AI locally](http://127.0.0.1:5173/studio/) in a modern browser.
 5. Choose **Quick start**, **Create with AI or notes > Assemble notes**, or **Import PowerPoint**.
 
 The launcher serves only the `public` folder on your own computer. It does not install dependencies or send slides to an AI provider. Press Ctrl+C in its terminal to stop it. Run it again to return later, using the same browser and address to see browser-saved projects.

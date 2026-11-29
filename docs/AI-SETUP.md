@@ -4,7 +4,7 @@ Studio can draft decks and revise slides with your own provider account. The Win
 
 ## Windows app setup
 
-1. Download the latest Windows release, extract the complete ZIP and open **Presentation Studio.exe**.
+1. Download the latest Windows release, extract the complete ZIP and open **Presentation Studio AI.exe**.
 2. Click **AI settings** in the launcher or the button in the editor. The settings window opens in Windows, outside the browser.
 3. Choose **openai**, **groq**, **anthropic**, or **custom**.
 4. Enter a model ID available to your provider account and your own API key. Presets fill in the endpoint and API format.

@@ -5,7 +5,7 @@ import socket
 import subprocess
 import time
 
-exe = Path(__file__).resolve().parents[1] / "outputs/windows-portable/Presentation Studio.exe"
+exe = Path(__file__).resolve().parents[1] / "outputs/windows-portable/Presentation Studio AI.exe"
 proc = subprocess.Popen([str(exe), "--smoke-test"], creationflags=subprocess.CREATE_NO_WINDOW)
 def request(path="/studio/", method="GET", host="127.0.0.1:5173"):
     with socket.create_connection(("127.0.0.1", 5173), timeout=4) as s:

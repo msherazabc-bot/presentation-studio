@@ -6,7 +6,7 @@ $out = Join-Path $repo 'outputs/windows-portable'
 if (Test-Path -LiteralPath $out) { throw 'Output folder already exists. Move it aside before creating a fresh release.' }
 New-Item -ItemType Directory -Path $out | Out-Null
 $source = Join-Path $repo 'desktop\StudioLauncher.cs'
-$executable = Join-Path $out 'Presentation Studio.exe'
+$executable = Join-Path $out 'Presentation Studio AI.exe'
 & $compiler /nologo /target:winexe /platform:anycpu /optimize+ /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll /r:System.Security.dll "/out:$executable" $source
 if ($LASTEXITCODE -ne 0) { throw 'Launcher compilation failed.' }
 # Bundle a pinned official Node runtime; end users do not install it.
