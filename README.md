@@ -13,6 +13,17 @@ A browser presentation editor with PowerPoint import, rich text, images, brandin
 - [Complete user guide](docs/USER-GUIDE.md) — importing, editing, branding, animation, saving and exporting.
 - Alternative Windows source/Python launch: extract the repository ZIP, install Python 3, and double-click `START-STUDIO.cmd`.
 
+## See how it works
+
+| 1. Create and arrange | 2. Edit and format | 3. Export and share |
+| --- | --- | --- |
+| ![Studio editor with slide thumbnails and a compact icon ribbon](docs/images/editor.jpg) | ![Selected title with font, colour, highlight and alignment controls](docs/images/formatting.jpg) | ![Export choices for PDF, PowerPoint, web presentation and editable project](docs/images/export.jpg) |
+| Start with **Quick start**, import a PowerPoint, or create from notes. Drag thumbnails to reorder slides. | Select a text box or image to show its tools. Select individual words to change only their formatting. | Choose the **Export presentation** download-arrow icon above the slide. |
+
+Screenshots show the built-in fictional Northstar sample in a narrow window; the layout adapts to your window size.
+
+**[Follow the visual quick tour →](docs/QUICK-TOUR.md)**
+
 ## Try the editor locally
 
 The editor can run without an API key or an account. From this repository, with Python 3 installed:
