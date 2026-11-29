@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {assignGroup,groupMembers,transformObjects,groupBounds,cleanGroup} from '../public/studio/groups.js';
+import {createDeck,makeSlide,validateDeck} from '../public/studio/core.js';
+import {copyTextBox,DEFAULT_TEXT_FRAME} from '../public/studio/text-boxes.js';
+import {packMedia} from '../public/studio/media-pack.js';
+import {exportHTML} from '../public/studio/renderer.js';
+const items=[{key:'title',frame:{x:10,y:10,w:30,h:10},fontSize:32},{key:'image-0',frame:{x:50,y:30,w:20,h:20}}];
+test('group movement preserves relative offsets and clamps the whole selection',()=>{const out=transformObjects(items,100,-100);assert.equal(out[1].frame.x-out[0].frame.x,40);assert.deepEqual(groupBounds(out),{x:40,y:0,w:60,h:40});});
+test('group resize scales positions, dimensions and text uniformly',()=>{const out=transformObjects(items,-30,-20,true);assert.equal(out[0].scale,.5);assert.deepEqual(out[1].frame,{x:30,y:20,w:10,h:10});assert.equal(out[0].fontSize*out[0].scale,16);const large=transformObjects(items,1000,1000,true);assert.ok(groupBounds(large).x+groupBounds(large).w<=100);assert.equal(large[0].scale,large[1].scale);});
+test('group resize respects minimum text size',()=>{const out=transformObjects(items,-1000,-1000,true);assert.equal(out[0].fontSize*out[0].scale,8);});
+test('groups survive backup restore and deletion reindexing; duplicates are independent',()=>{const deck=createDeck('Groups',[makeSlide('Title','Body')]);const s=deck.slides[0];s.images=[{src:'data:image/png;base64,AA==',alt:'image'}];s.textBoxes=[{id:'a',text:'Extra',frame:{...DEFAULT_TEXT_FRAME}}];assignGroup(s,['title','image-0','extra-0'],'group-1');const restored=validateDeck(JSON.parse(JSON.stringify(packMedia(deck))));assert.deepEqual(groupMembers(restored.slides[0],'title'),['title','image-0','extra-0']);assert.equal(copyTextBox(restored.slides[0].textBoxes[0],'copy').group,undefined);restored.slides[0].images=[];assert.deepEqual(groupMembers(restored.slides[0],'title'),['title','extra-0']);assignGroup(restored.slides[0],['title','extra-0'],null);assert.deepEqual(groupMembers(restored.slides[0],'title'),['title']);assert.doesNotMatch(exportHTML(deck,''),/multi-bounds|multi-selected/);});
+test('group IDs reject markup and excessive input',()=>{assert.equal(cleanGroup('<script>'),undefined);assert.equal(cleanGroup('a'.repeat(101)),undefined);assert.equal(cleanGroup('safe-1'),'safe-1');});

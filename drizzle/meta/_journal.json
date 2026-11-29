@@ -1,0 +1,55 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1792588342269,
+      "tag": "0000_sparkling_supernaut",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1792787885462,
+      "tag": "0001_red_gamora",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1792788316800,
+      "tag": "0002_overrated_preak",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1792788931858,
+      "tag": "0003_slippery_jean_grey",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1792874001007,
+      "tag": "0004_freezing_invisible_woman",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1793491200000,
+      "tag": "0005_recoverable_ai_jobs",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1793651266844,
+      "tag": "0006_serious_hulk",
+      "breakpoints": true
+    }
+  ]
+}

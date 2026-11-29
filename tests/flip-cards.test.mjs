@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {cleanFlipCards,flipCardSummary,slideFlipCards,toggleFlipCard} from '../public/studio/flip-cards.js';
+import {createDeck,makeSlide,validateDeck} from '../public/studio/core.js';
+import {renderSlide,exportHTML,bindAgenda} from '../public/studio/renderer.js';
+const cards=[{front:'Practice',back:'Try it safely.\nRepeat the workflow.'},{front:'Review',back:'Discuss what you learned.'}];
+test('front and back text survive project validation with multiline details',()=>{const s=makeSlide('Workshop',flipCardSummary(cards),'flipcards');s.flipCards=cards;const restored=validateDeck(createDeck('Deck',[s])).slides[0];assert.equal(restored.layout,'flipcards');assert.deepEqual(slideFlipCards(restored),cards);assert.throws(()=>cleanFlipCards(Array(7).fill(cards[0])),/1 and 6/);assert.throws(()=>cleanFlipCards([{front:'',back:''}]),/front label/);});
+test('outline or AI body edits replace stale card content without overwriting saved data',()=>{const slide={body:'New idea: New details',flipCards:cards};assert.deepEqual(slideFlipCards(slide),[{front:'New idea',back:'New details'}]);assert.deepEqual(slide.flipCards,cards);});
+test('interactive rendering escapes content and static exports include both sides',()=>{const s=makeSlide('Cards',flipCardSummary(cards),'flipcards');s.flipCards=cards;s.bodyStyle={list:'bullets'};for(const options of [{},{editable:true}]){const html=renderSlide(s,'signal',0,1,options);assert.doesNotMatch(html,/data-flip-card|<ul/);assert.match(html,/Try it safely/);assert.match(html,/Discuss what you learned/);}const html=renderSlide(s,'signal',0,1,{animate:true});assert.equal((html.match(/data-flip-card/g)||[]).length,2);assert.match(html,/aria-expanded="false"/);assert.match(html,/--flip-columns:2/);assert.equal((html.match(/<div[^>]*flip-grid[^>]*>/)[0].match(/style=/g)||[]).length,1);const malicious={front:'<img onerror=bad>',back:'<script>bad()</script>'};s.flipCards=[malicious];s.body=flipCardSummary([malicious]);assert.doesNotMatch(renderSlide(s,'signal',0,1,{animate:true}),/<script>|<img onerror/);assert.match(exportHTML(createDeck('Deck',[s]),''),/const toggleFlipCard=/);});
+test('flipping updates accessible face state, toggles back, and ignores pending reveals',()=>{const attrs={'aria-expanded':'false'},faces={'.flip-front':{},'.flip-back':{}},classes=new Set();let pending=false;const card={closest:()=>pending,getAttribute:k=>attrs[k],setAttribute:(k,v)=>attrs[k]=v,classList:{toggle:(k,on)=>on?classes.add(k):classes.delete(k)},querySelector:k=>({setAttribute:(a,v)=>faces[k][a]=v})};toggleFlipCard(card);assert.equal(attrs['aria-expanded'],'true');assert.equal(faces['.flip-back']['aria-hidden'],'false');assert.ok(classes.has('is-flipped'));toggleFlipCard(card);assert.equal(attrs['aria-expanded'],'false');pending=true;toggleFlipCard(card);assert.equal(attrs['aria-expanded'],'false');});
+
+test('exported card clicks do not advance and revisiting resets fronts',async()=>{
+ const {createRevealController,exportPresentationRuntime}=await import('../public/studio/reveal.js');
+ const attrs={'aria-expanded':'false'},faces={};const card={dataset:{},closest:()=>null,getAttribute:k=>attrs[k],setAttribute:(k,v)=>attrs[k]=v,classList:{toggle(){}},querySelector:k=>({setAttribute:(a,v)=>faces[k+a]=v})};
+ const slides=[{classList:{toggle(){}},querySelectorAll:s=>s==='[data-flip-card]'?[card]:[]},{classList:{toggle(){}},querySelectorAll:()=>[]}];
+ const fields=Object.fromEntries(['prev','next','count','announcement','full','slide-agenda','agenda-return'].map(k=>[k,{setAttribute(){}}])),handlers={};
+ const doc={querySelector:q=>fields[q.slice(1)],querySelectorAll:()=>slides,getElementById:k=>fields[k],addEventListener:(k,fn)=>handlers[k]=fn};
+ new Function('document','createRevealController','toggleFlipCard','bindAgenda',`(${exportPresentationRuntime.toString()})()`)(doc,createRevealController,toggleFlipCard,bindAgenda);
+ handlers.click({target:{closest:s=>s==='[data-flip-card]'?card:null}});assert.equal(attrs['aria-expanded'],'true');assert.equal(fields.count.textContent,'1 / 2');
+ fields.next.onclick();assert.equal(fields.count.textContent,'2 / 2');fields.prev.onclick();assert.equal(attrs['aria-expanded'],'false');assert.equal(fields.count.textContent,'1 / 2');
+});

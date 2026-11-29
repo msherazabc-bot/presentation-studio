@@ -1,0 +1,18 @@
+import {deflateRawSync,deflateSync} from 'node:zlib';
+import {crc32} from '../public/studio/pptx-zip.js';
+export const P='http://schemas.openxmlformats.org/presentationml/2006/main',A='http://schemas.openxmlformats.org/drawingml/2006/main',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+export const xmlEscape=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+export function zipParts(parts,{compress=true}={}){
+ const locals=[],central=[];let offset=0;
+ for(const [name,value] of Object.entries(parts)){const data=Buffer.isBuffer(value)?value:Buffer.from(value),raw=compress?deflateRawSync(data):data,n=Buffer.from(name),h=Buffer.alloc(30),c=Buffer.alloc(46);h.writeUInt32LE(0x04034b50);h.writeUInt16LE(compress?8:0,8);h.writeUInt32LE(crc32(data),14);h.writeUInt32LE(raw.length,18);h.writeUInt32LE(data.length,22);h.writeUInt16LE(n.length,26);c.writeUInt32LE(0x02014b50);c.writeUInt16LE(compress?8:0,10);c.writeUInt32LE(crc32(data),16);c.writeUInt32LE(raw.length,20);c.writeUInt32LE(data.length,24);c.writeUInt16LE(n.length,28);c.writeUInt32LE(offset,42);locals.push(h,n,raw);central.push(c,n);offset+=h.length+n.length+raw.length;}
+ const cd=Buffer.concat(central),end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50);end.writeUInt16LE(Object.keys(parts).length,8);end.writeUInt16LE(Object.keys(parts).length,10);end.writeUInt32LE(cd.length,12);end.writeUInt32LE(offset,16);return Buffer.concat([...locals,cd,end]);
+}
+export const rels=rows=>`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rows.map(([id,type,target,mode=''])=>`<Relationship Id="${id}" Type="${R}/${type}" Target="${target}" ${mode?`TargetMode="${mode}"`:''}/>`).join('')}</Relationships>`;
+export const shape=(text,type='')=>`<p:sp><p:nvSpPr><p:cNvPr id="2" name="Text"/><p:cNvSpPr/><p:nvPr>${type?`<p:ph type="${type}"/>`:''}</p:nvPr></p:nvSpPr><p:txBody><a:bodyPr/>${text.split('\n').map(line=>`<a:p><a:r><a:t>${xmlEscape(line)}</a:t></a:r></a:p>`).join('')}</p:txBody></p:sp>`;
+export const slide=body=>`<p:sld xmlns:p="${P}" xmlns:a="${A}" xmlns:r="${R}"><p:cSld><p:spTree>${body}</p:spTree></p:cSld></p:sld>`;
+export const pic=id=>`<p:pic><p:nvPicPr><p:cNvPr id="3" name="Picture" descr="A sample image"/></p:nvPicPr><p:blipFill><a:blip r:embed="${id}"/></p:blipFill></p:pic>`;
+function pngChunk(type,data){const name=Buffer.from(type),size=Buffer.alloc(4),crc=Buffer.alloc(4);size.writeUInt32BE(data.length);crc.writeUInt32BE(crc32(Buffer.concat([name,data])));return Buffer.concat([size,name,data,crc]);}
+const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(1);ihdr.writeUInt32BE(1,4);ihdr[8]=8;ihdr[9]=6;
+export const png=Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),pngChunk('IHDR',ihdr),pngChunk('IDAT',deflateSync(Buffer.from([0,0,0,0,255]))),pngChunk('IEND',Buffer.alloc(0))]);
+
+export function fixture(extra={}){return {'[Content_Types].xml':'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/></Types>','_rels/.rels':rels([['main','officeDocument','ppt/presentation.xml']]),'ppt/presentation.xml':`<p:presentation xmlns:p="${P}" xmlns:r="${R}"><p:sldIdLst><p:sldId id="256" r:id="s2"/><p:sldId id="257" r:id="s1"/></p:sldIdLst><p:sldSz cx="1600" cy="900"/></p:presentation>`,'ppt/_rels/presentation.xml.rels':rels([['s1','slide','slides/slide1.xml'],['s2','slide','slides/slide2.xml']]),'ppt/slides/slide1.xml':slide(shape('Second source slide','title')+shape('Text & Unicode — مرحبا')),'ppt/slides/slide2.xml':slide(shape('First source slide','title')+shape('First paragraph\nSecond paragraph')),...extra};}

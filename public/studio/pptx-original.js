@@ -1,0 +1,53 @@
+const kids=n=>Array.from(n?.childNodes||[]).filter(n=>n.nodeType===1);
+const one=(n,name)=>kids(n).find(c=>c.localName===name);
+const all=(n,name)=>{const out=[];for(const c of kids(n)){if(c.localName===name)out.push(c);out.push(...all(c,name));}return out;};
+const at=(n,k,d='')=>n?.getAttribute(k)||d;
+const val=(n,k,d=0)=>Number(at(n,k,d));
+const text=n=>all(n,'t').map(t=>t.textContent).join('');
+export async function originalSlide({root,part,load,resolve,image,width,height,warn}){
+ const current=await load(part),layoutRel=[...current.rels.values()].find(r=>r.type.endsWith('/slideLayout')&&!r.external),layout=layoutRel?await load(resolve(part,layoutRel.target)):null;
+ const masterRel=layout&&[...layout.rels.values()].find(r=>r.type.endsWith('/slideMaster')&&!r.external),master=masterRel?await load(resolve(layout.part,masterRel.target)):null;
+ const themeRel=master&&[...master.rels.values()].find(r=>r.type.endsWith('/theme')&&!r.external),theme=themeRel?await load(resolve(master.part,themeRel.target)):null;
+ const colours={dk1:'000000',lt1:'FFFFFF',tx1:'000000',bg1:'FFFFFF',tx2:'444444',bg2:'FFFFFF'};
+ for(const c of kids(all(theme?.root,'clrScheme')[0]))colours[c.localName]=at(kids(c)[0],'lastClr',at(kids(c)[0],'val'));
+ const colourMap=all(master?.root,'clrMap')[0];for(const k of ['tx1','tx2','bg1','bg2'])colours[k]=colours[at(colourMap,k)]||colours[k];
+ function colour(node,fallback){const c=kids(node).find(c=>['srgbClr','schemeClr','sysClr','prstClr'].includes(c.localName));if(!c)return fallback;let hex=c.localName==='schemeClr'?colours[at(c,'val')]:c.localName==='sysClr'?at(c,'lastClr'):c.localName==='prstClr'?({black:'000000',white:'FFFFFF',red:'FF0000'}[at(c,'val')]):at(c,'val');if(!/^[0-9a-f]{6}$/i.test(hex||''))return fallback;let rgb=[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16));for(const effect of kids(c)){const n=val(effect,'val')/100000;if(['lumMod','shade'].includes(effect.localName))rgb=rgb.map(x=>x*n);if(effect.localName==='lumOff')rgb=rgb.map(x=>x+255*n);if(effect.localName==='tint')rgb=rgb.map(x=>x+(255-x)*n);}return '#'+rgb.map(x=>Math.round(Math.max(0,Math.min(255,x))).toString(16).padStart(2,'0')).join('');}
+ const pointScale=960/(width/12700),pt=v=>v/12700*pointScale;
+ function runStyle(nodes){const out={size:18,font:'Arial',color:'#000000',bold:false,italic:false,underline:false};for(const n of nodes.filter(Boolean)){if(at(n,'sz'))out.size=val(n,'sz')/100*pointScale;for(const [k,a]of [['bold','b'],['italic','i']])if(at(n,a)!=='')out[k]=['1','true'].includes(at(n,a));if(at(n,'u'))out.underline=at(n,'u')!=='none';out.color=colour(one(n,'solidFill'),out.color);const font=at(one(n,'latin'),'typeface');if(font){if(font.startsWith('+')){const major=font.startsWith('+mj'),scheme=all(theme?.root,major?'majorFont':'minorFont')[0];out.font=at(one(scheme,'latin'),'typeface','Arial');}else out.font=font;}}
+ if(/semibold/i.test(out.font))out.bold=true;return out;}
+ const shapes=[],boxes=[],pictures=[];let order=10;
+ const base={sx:1,sy:1,tx:0,ty:0};
+ function geometry(node,m){const x=one(one(node,'spPr')||one(node,'grpSpPr'),'xfrm'),off=one(x,'off'),ext=one(x,'ext');if(!off||!ext)return null;const raw={x:val(off,'x'),y:val(off,'y'),w:val(ext,'cx'),h:val(ext,'cy')};return {frame:{x:(m.tx+m.sx*(raw.x+(m.sx<0?raw.w:0)))/width*100,y:(m.ty+m.sy*(raw.y+(m.sy<0?raw.h:0)))/height*100,w:Math.abs(raw.w*m.sx)/width*100,h:Math.abs(raw.h*m.sy)/height*100},rotation:val(x,'rot')/60000,flipH:(at(x,'flipH')==='1')!==(m.sx<0),flipV:(at(x,'flipV')==='1')!==(m.sy<0)};}
+ function matching(node,doc){const ph=all(node,'ph')[0];if(!ph)return null;return all(doc,'sp').find(s=>{const p=all(s,'ph')[0];return p&&at(p,'idx','0')===at(ph,'idx','0')&&at(p,'type','body')===at(ph,'type','body');});}
+ function paragraphs(node,inherited){const body=one(node,'txBody'),bpr=one(body,'bodyPr'),auto=one(bpr,'normAutofit'),fontScale=val(auto,'fontScale',100000)/100000;
+ const sources=[...inherited.map(s=>one(s,'txBody')),body].filter(Boolean);
+ return kids(body).filter(p=>p.localName==='p').map((p,i)=>{const pp=one(p,'pPr'),level=val(pp,'lvl',0),defaults=sources.map(b=>one(one(b,'lstStyle'),`lvl${level+1}pPr`)).filter(Boolean),props=[...defaults,pp].filter(Boolean),runDefaults=props.map(n=>one(n,'defRPr')),result={align:'left',lineSpacing:1.2,before:0,after:0,margin:0,indent:0,bullet:'',bulletColor:'#000000'};
+ const first=runStyle([...runDefaults,one(kids(p).find(n=>n.localName==='r'),'rPr')]);
+ for(const pr of props){if(at(pr,'algn'))result.align=({l:'left',ctr:'center',r:'right',just:'justify'})[at(pr,'algn')]||'left';for(const [k,a]of [['margin','marL'],['indent','indent']])if(at(pr,a))result[k]=pt(val(pr,a));for(const [key,name]of [['before','spcBef'],['after','spcAft']]){const sp=kids(one(pr,name))[0];if(sp)result[key]=sp.localName==='spcPts'?val(sp,'val')/100*pointScale:val(sp,'val')/100000*first.size;}
+ const spacing=kids(one(pr,'lnSpc'))[0];if(spacing)result.lineSpacing=spacing.localName==='spcPct'?val(spacing,'val')/100000:val(spacing,'val')/100*pointScale/first.size;
+ if(one(pr,'buNone'))result.bullet='';if(one(pr,'buChar')){result.bullet=at(one(pr,'buChar'),'char');if(at(one(pr,'buFont'),'typeface')==='Wingdings')result.bullet='▪';}if(one(pr,'buAutoNum'))result.bullet=`${i+val(one(pr,'buAutoNum'),'startAt',1)}.`;result.bulletColor=colour(one(pr,'buClr'),result.bulletColor);}
+ result.runs=kids(p).filter(n=>['r','fld','br'].includes(n.localName)).map(r=>{const s=runStyle([...runDefaults,one(p,'endParaRPr'),one(r,'rPr')]);s.size*=fontScale;return {...s,text:r.localName==='br'?'\n':text(r)};});if(!result.runs.length)result.runs=[{...first,text:''}];return result;});}
+ async function walk(tree,doc,m=base,inherited=false){for(const node of kids(tree)){
+ if(node.localName==='grpSp'){const x=one(one(node,'grpSpPr'),'xfrm'),off=one(x,'off'),ext=one(x,'ext'),co=one(x,'chOff'),ce=one(x,'chExt');if(!off||!ext||!co||!ce){warn('group-geometry','A group has incomplete positioning.');continue;}let sx=val(ext,'cx')/val(ce,'cx',1),sy=val(ext,'cy')/val(ce,'cy',1),tx=val(off,'x')-val(co,'x')*sx,ty=val(off,'y')-val(co,'y')*sy;if(at(x,'flipH')==='1'){sx=-sx;tx=val(off,'x')+val(ext,'cx')-val(co,'x')*sx;}if(at(x,'flipV')==='1'){sy=-sy;ty=val(off,'y')+val(ext,'cy')-val(co,'y')*sy;}if(val(x,'rot'))warn('group-rotation','Rotated groups need visual review.');await walk(node,doc,{sx:m.sx*sx,sy:m.sy*sy,tx:m.tx+m.sx*tx,ty:m.ty+m.sy*ty},inherited);continue;}
+ if(node.localName==='graphicFrame'){
+ const table=all(node,'tbl')[0],x=one(node,'xfrm'),off=one(x,'off');if(!table||!off){warn('unsupported-graphic','A chart or diagram needs manual recreation.');continue;}
+ const cols=kids(one(table,'tblGrid')).filter(n=>n.localName==='gridCol').map(n=>val(n,'w'));let y=val(off,'y');
+ for(const row of kids(table).filter(n=>n.localName==='tr')){let cx=val(off,'x'),ci=0;const h=val(row,'h');for(const cell of kids(row).filter(n=>n.localName==='tc')){const w=cols[ci++]||0,pr=one(cell,'tcPr'),frame={x:(m.tx+m.sx*cx)/width*100,y:(m.ty+m.sy*y)/height*100,w:w*Math.abs(m.sx)/width*100,h:h*Math.abs(m.sy)/height*100},layer=order++;
+ if(at(cell,'gridSpan')||at(cell,'rowSpan')||at(cell,'hMerge')||at(cell,'vMerge'))warn('merged-table','Merged table cells need visual review.');
+ const fill=colour(one(pr,'solidFill'));if(fill)shapes.push({frame,fill,kind:'rect',layer});
+ const ps=paragraphs(cell,[]);if(text(cell))boxes.push({text:ps.map(p=>p.runs.map(r=>r.text).join('')).join('\n'),layer,source:{frame,paragraphs:ps,insets:['marT','marR','marB','marL'].map(k=>pt(val(pr,k,45720))),anchor:at(pr,'anchor')==='ctr'?'center':'top'}});cx+=w;}y+=h;}continue;
+ }
+ if(!['sp','pic','cxnSp'].includes(node.localName))continue;if(inherited&&all(node,'ph').length)continue;
+ const fallbacks=[matching(node,master?.root),matching(node,layout?.root)].filter(Boolean);let g=geometry(node,m);if(!g)for(const f of [...fallbacks].reverse()){g=geometry(f,m);if(g)break;}if(!g){if(text(node))warn('missing-position','A text object has no resolvable position.');continue;}if(g.frame.x>100||g.frame.y>100||g.frame.x+g.frame.w<0||g.frame.y+g.frame.h<0)continue;
+ const layer=order++;if(node.localName==='pic'){const blip=all(node,'blip')[0],id=Array.from(blip?.attributes||[]).find(a=>a.localName==='embed')?.value,r=doc.rels.get(id);if(!r||r.external)continue;const src=await image(resolve(doc.part,r.target));if(!src){warn('original-image','An unsupported picture needs manual replacement.');continue;}const crop=one(one(node,'blipFill'),'srcRect');pictures.push({src,alt:at(all(node,'cNvPr')[0],'descr').slice(0,300),layer,source:{...g,crop:Object.fromEntries(['l','t','r','b'].map(k=>[k,val(crop,k)/100000]))}});continue;}
+ const props=one(node,'spPr'),fill=colour(one(props,'solidFill')),line=one(props,'ln'),stroke=colour(one(line,'solidFill')),kind=at(one(props,'prstGeom'),'prst','rect');
+ if(fill||stroke){if(!['rect','roundRect','ellipse','line'].includes(kind))warn('shape-approximation','Some non-rectangular drawing shapes use a rectangular fallback.');shapes.push({frame:g.frame,fill,stroke,strokeWidth:pt(val(line,'w')),kind,rotation:g.rotation,layer});}
+ const body=one(node,'txBody');if(body&&text(body)){const ps=paragraphs(node,fallbacks),bp=one(body,'bodyPr'),source={...g,paragraphs:ps,insets:['tIns','rIns','bIns','lIns'].map((k,i)=>pt(val(bp,k,i%2?91440:45720))),anchor:({ctr:'center',b:'bottom'})[at(bp,'anchor')]||'top'};boxes.push({text:ps.map(p=>p.runs.map(r=>r.text).join('')).join('\n'),source,layer});}
+ }}
+ if(master&&at(layout?.root,'showMasterSp','1')!=='0'&&at(root,'showMasterSp','1')!=='0')await walk(all(master.root,'spTree')[0],master,base,true);
+ if(layout)await walk(all(layout.root,'spTree')[0],layout,base,true);await walk(all(root,'spTree')[0],current);
+ if(boxes.length>22||pictures.length>20)throw Error('This slide has more objects than the original-layout editor supports (22 text boxes, 20 pictures).');
+ const heading=[...boxes].filter(b=>b.text.length<=300&&/[\p{L}\p{N}]/u.test(b.text)).sort((a,b)=>Math.max(...b.source.paragraphs.flatMap(p=>p.runs.map(r=>r.size)))-Math.max(...a.source.paragraphs.flatMap(p=>p.runs.map(r=>r.size))))[0];
+ const rest=boxes.filter(b=>b!==heading),body=rest.shift();let background='#ffffff';for(const doc of [master,layout,current])background=colour(one(all(doc?.root,'bgPr')[0],'solidFill'),background);
+ return {title:heading?.text||'',body:body?.text||'',titleSource:heading?.source,titleLayer:heading?.layer,bodySource:body?.source,bodyLayer:body?.layer,textBoxes:rest.map((b,i)=>({...b,id:`imported-${i}`,frame:b.source.frame})),images:pictures,image:null,layout:'original',sourceDesign:{background,shapes},eyebrow:''};
+}
