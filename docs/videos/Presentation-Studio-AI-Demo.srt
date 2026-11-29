@@ -1,0 +1,27 @@
+1
+00:00:03,000 --> 00:00:08,083
+Choose Quick start to make a new presentation.
+
+2
+00:00:08,083 --> 00:00:14,125
+Click the title and type directly on the slide.
+
+3
+00:00:14,125 --> 00:00:18,208
+Select a text box, then choose Bold in the ribbon.
+
+4
+00:00:18,208 --> 00:00:24,417
+Add another slide and give it a title.
+
+5
+00:00:24,417 --> 00:00:32,542
+Select a thumbnail, then press Alt + Down to move it.
+
+6
+00:00:32,542 --> 00:00:37,708
+Choose PDF, PowerPoint, HTML or an editable backup.
+
+7
+00:00:37,708 --> 00:00:42,792
+Export a web presentation to use offline.

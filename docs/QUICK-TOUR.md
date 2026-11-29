@@ -2,6 +2,8 @@
 
 Create, edit and present—with AI when you need it.
 
+[Watch or download the 47-second demo video](https://github.com/msherazabc-bot/presentation-studio/releases/download/v0.3.3-slide-reordering/Presentation-Studio-AI-Demo.mp4). It shows creating, editing, keyboard slide reordering and an HTML export, with on-screen instructions.
+
 ## 1. Open the app and start a presentation
 
 [Download the Windows app](https://github.com/msherazabc-bot/presentation-studio/releases/latest), extract the ZIP, and run **Presentation Studio AI.exe**. Choose **Quick start** for a blank slide, **Import PowerPoint** for an existing deck, or **Create with AI or notes** to start from a brief.

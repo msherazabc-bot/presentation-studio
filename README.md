@@ -15,6 +15,14 @@ A browser presentation editor with PowerPoint import, rich text, images, brandin
 
 ## See how it works
 
+### Watch the 47-second demo
+
+[![Watch the Presentation Studio AI demo](docs/images/demo-cover.jpg)](https://github.com/msherazabc-bot/presentation-studio/releases/download/v0.3.3-slide-reordering/Presentation-Studio-AI-Demo.mp4)
+
+**[Watch or download the MP4](https://github.com/msherazabc-bot/presentation-studio/releases/download/v0.3.3-slide-reordering/Presentation-Studio-AI-Demo.mp4)** — create a presentation, edit and format text, add a slide, move it with Alt+Down, and export an offline HTML presentation. Captioned for sound-off viewing; no voiceover. This demonstrates manual editing, not AI generation.
+
+[Video in the repository](docs/videos/Presentation-Studio-AI-Demo.mp4) · [Caption file](docs/videos/Presentation-Studio-AI-Demo.srt)
+
 | 1. Create and arrange | 2. Edit and format | 3. Export and share |
 | --- | --- | --- |
 | ![Studio editor with slide thumbnails and a compact icon ribbon](docs/images/editor.jpg) | ![Selected title with font, colour, highlight and alignment controls](docs/images/formatting.jpg) | ![Export choices for PDF, PowerPoint, web presentation and editable project](docs/images/export.jpg) |
